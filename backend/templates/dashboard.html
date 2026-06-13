@@ -1,0 +1,862 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 24px 28px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        
+        .header h1 {
+            color: #667eea;
+            font-size: 28px;
+            margin-bottom: 6px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 13px;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-left: 5px solid #667eea;
+            transition: transform 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .metric-card.critical {
+            border-left-color: #DC143C;
+        }
+        
+        .metric-card.high {
+            border-left-color: #FF6347;
+        }
+        
+        .metric-card.warning {
+            border-left-color: #FFA500;
+        }
+        
+        .metric-label {
+            color: #999;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .metric-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .metric-change {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .metric-change.positive {
+            color: #FF6347;
+        }
+        
+        .metric-change.negative {
+            color: #90EE90;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .chart-container h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+        
+        .threats-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .threats-table th {
+            background-color: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border-radius: 5px;
+        }
+        
+        .threats-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .threats-table tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .risk-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            min-width: 80px;
+        }
+        
+        .risk-critical {
+            background-color: #DC143C;
+            color: white;
+        }
+        
+        .risk-high {
+            background-color: #FF6347;
+            color: white;
+        }
+        
+        .risk-medium {
+            background-color: #FFA500;
+            color: white;
+        }
+        
+        .risk-low {
+            background-color: #FFD700;
+            color: #333;
+        }
+        
+        .risk-minimal {
+            background-color: #90EE90;
+            color: #333;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .section-title {
+            background: white;
+            padding: 20px 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .section-title h2 {
+            color: #667eea;
+            font-size: 24px;
+        }
+        
+        .timeline {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .timeline-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            gap: 15px;
+        }
+        
+        .timeline-item:last-child {
+            border-bottom: none;
+        }
+        
+        .timeline-marker {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #667eea;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .timeline-content h4 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .timeline-content p {
+            color: #666;
+            font-size: 13px;
+        }
+        
+        .timeline-content .time {
+            color: #999;
+            font-size: 12px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .nav-links a {
+            display: inline-block;
+            margin-left: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            text-decoration: none;
+            color: #4b5563;
+            border: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+        .nav-links a.active {
+            background: #4f46e5;
+            color: #ffffff;
+            border-color: #4f46e5;
+        }
+        
+        .btn-primary {
+            background-color: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .btn-danger {
+            background-color: #DC143C;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #b81030;
+        }
+        
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 300px;
+            color: #999;
+        }
+        
+        .error {
+            background-color: #ffe6e6;
+            border-left: 5px solid #DC143C;
+            padding: 15px;
+            border-radius: 5px;
+            color: #DC143C;
+            margin-bottom: 20px;
+        }
+        
+        .success {
+            background-color: #e6ffe6;
+            border-left: 5px solid #90EE90;
+            padding: 15px;
+            border-radius: 5px;
+            color: #2d5f2d;
+            margin-bottom: 20px;
+        }
+        
+        .ioc-list {
+            list-style: none;
+        }
+        
+        .ioc-item {
+            background: #f9f9f9;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 3px solid #667eea;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        
+        .filter-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .filter-section input,
+        .filter-section select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .metric-value {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h1>🛡️ Security Analytics Dashboard</h1>
+                <p>Real-time threat intelligence, risk distribution, and malware trends</p>
+                <div class="action-buttons" style="margin-top:10px;">
+                    <button class="btn btn-primary" onclick="refreshDashboard()">🔄 Refresh metrics</button>
+                </div>
+            </div>
+            <div class="nav-links">
+                <a href="/">Upload</a>
+                <a href="/results">Results</a>
+                <a href="/dashboard" class="active">Dashboard</a>
+                <a href="/logout">Logout</a>
+            </div>
+        </div>
+        
+        <!-- Key Metrics -->
+        <div class="metrics-grid" id="metricsGrid">
+            <div class="loading">Loading metrics...</div>
+        </div>
+        
+        <!-- Risk Distribution -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <h3>📊 Risk Level Distribution</h3>
+                <div class="chart-wrapper">
+                    <canvas id="riskChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <h3>📈 Threat Trends (7 Days)</h3>
+                <div class="chart-wrapper">
+                    <canvas id="trendsChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Detection Statistics -->
+        <div class="chart-container full-width">
+            <h3>🎯 Detection Statistics</h3>
+            <div class="stats-row" id="detectionStats">
+                <div class="loading">Loading statistics...</div>
+            </div>
+        </div>
+        
+        <!-- Top Threats -->
+        <div class="section-title">
+            <h2>🚨 Top Threats</h2>
+        </div>
+        
+        <div class="chart-container full-width">
+            <div style="overflow-x: auto;">
+                <table class="threats-table" id="threatsTable">
+                    <thead>
+                        <tr>
+                            <th>Filename</th>
+                            <th>SHA256</th>
+                            <th>Risk Score</th>
+                            <th>Level</th>
+                            <th>Analyzed</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="threatsBody">
+                        <tr><td colspan="6" style="text-align: center;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Common IOCs -->
+        <div class="section-title">
+            <h2>🎯 Most Common IOCs</h2>
+        </div>
+        
+        <div class="charts-grid">
+            <div class="chart-container">
+                <h3>🌐 Top Domains</h3>
+                <ul class="ioc-list" id="topDomains">
+                    <li class="loading">Loading...</li>
+                </ul>
+            </div>
+            
+            <div class="chart-container">
+                <h3>🖥️ Top IPs</h3>
+                <ul class="ioc-list" id="topIPs">
+                    <li class="loading">Loading...</li>
+                </ul>
+            </div>
+            
+            <div class="chart-container">
+                <h3>⚙️ Top APIs</h3>
+                <ul class="ioc-list" id="topAPIs">
+                    <li class="loading">Loading...</li>
+                </ul>
+            </div>
+            
+            <div class="chart-container">
+                <h3>💻 Top Commands</h3>
+                <ul class="ioc-list" id="topCommands">
+                    <li class="loading">Loading...</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Recent Activity Timeline -->
+        <div class="section-title">
+            <h2>⏱️ Recent Activity Timeline</h2>
+        </div>
+        
+        <div class="timeline" id="timeline">
+            <div class="loading">Loading timeline...</div>
+        </div>
+        
+        <!-- Executive Summary -->
+        <div class="section-title" style="margin-top: 30px;">
+            <h2>📋 Executive Summary</h2>
+        </div>
+        
+        <div class="chart-container full-width" id="executiveSummary">
+            <div class="loading">Loading summary...</div>
+        </div>
+    </div>
+    
+    <script>
+        let riskChart, trendsChart;
+        
+        async function loadDashboard() {
+            try {
+                // Load metrics
+                const metricsRes = await fetch('/api/dashboard/metrics');
+                const metricsData = await metricsRes.json();
+                renderMetrics(metricsData);
+                
+                // Load summary
+                const summaryRes = await fetch('/api/dashboard/summary');
+                const summaryData = await summaryRes.json();
+                renderExecutiveSummary(summaryData);
+                
+                // Load threats
+                const threatsRes = await fetch('/api/dashboard/threats');
+                const threatsData = await threatsRes.json();
+                renderThreats(threatsData.threats);
+                
+                // Load trends
+                const trendsRes = await fetch('/api/dashboard/trends?days=7');
+                const trendsData = await trendsRes.json();
+                renderTrendCharts(trendsData);
+                
+            } catch (error) {
+                console.error('Dashboard error:', error);
+            }
+        }
+        
+        function renderMetrics(data) {
+            const metrics = data.key_metrics || {};
+            const html = `
+                <div class="metric-card critical">
+                    <div class="metric-label">⚠️ Critical Threats</div>
+                    <div class="metric-value">${metrics.critical_threats || 0}</div>
+                    <div class="metric-change">${metrics.malware_detected || 0} total threats detected</div>
+                </div>
+                
+                <div class="metric-card high">
+                    <div class="metric-label">🚨 Malware Detected</div>
+                    <div class="metric-value">${metrics.malware_detected || 0}</div>
+                    <div class="metric-change positive">${((metrics.detection_rate_percent || 0)).toFixed(1)}% detection rate</div>
+                </div>
+                
+                <div class="metric-card warning">
+                    <div class="metric-label">📊 Total Files Analyzed</div>
+                    <div class="metric-value">${metrics.total_files_analyzed || 0}</div>
+                    <div class="metric-change">${metrics.files_analyzed_today || 0} today</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-label">📈 Avg Risk Score</div>
+                    <div class="metric-value">${(metrics.average_risk_score || 0).toFixed(1)}</div>
+                    <div class="metric-change">Max: ${(metrics.maximum_risk_score || 0).toFixed(1)}</div>
+                </div>
+            `;
+            document.getElementById('metricsGrid').innerHTML = html;
+            
+            // Render detection stats
+            const detectionStats = data.detection_statistics || {};
+            const statsHtml = `
+                <div class="stat">
+                    <div class="stat-value">${detectionStats.yara_matches || 0}</div>
+                    <div class="stat-label">YARA Matches</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">${detectionStats.behavioral_detections || 0}</div>
+                    <div class="stat-label">Behavioral</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">${detectionStats.entropy_anomalies || 0}</div>
+                    <div class="stat-label">Entropy Anomalies</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">${detectionStats.evasion_techniques || 0}</div>
+                    <div class="stat-label">Evasion</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">${detectionStats.attack_techniques || 0}</div>
+                    <div class="stat-label">ATT&CK Techniques</div>
+                </div>
+            `;
+            document.getElementById('detectionStats').innerHTML = statsHtml;
+            
+            // Render risk distribution chart
+            const distribution = data.risk_distribution || {};
+            renderRiskChart(distribution);
+            
+            // Render IOCs
+            const iocs = data.most_common_iocs || {};
+            renderIOCs(iocs);
+            
+            // Render timeline
+            const timeline = data.analysis_timeline || [];
+            renderTimeline(timeline);
+        }
+        
+        function renderRiskChart(distribution) {
+            const ctx = document.getElementById('riskChart').getContext('2d');
+            
+            if (riskChart) {
+                riskChart.destroy();
+            }
+            
+            riskChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'MINIMAL'],
+                    datasets: [{
+                        data: [
+                            distribution.CRITICAL || 0,
+                            distribution.HIGH || 0,
+                            distribution.MEDIUM || 0,
+                            distribution.LOW || 0,
+                            distribution.MINIMAL || 0
+                        ],
+                        backgroundColor: [
+                            '#DC143C',
+                            '#FF6347',
+                            '#FFA500',
+                            '#FFD700',
+                            '#90EE90'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderTrendCharts(data) {
+            const malwareByDay = data.malware_by_day || [];
+            const dates = malwareByDay.map(d => d.date);
+            const counts = malwareByDay.map(d => d.count);
+            
+            const ctx = document.getElementById('trendsChart').getContext('2d');
+            
+            if (trendsChart) {
+                trendsChart.destroy();
+            }
+            
+            trendsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: 'Malware Detected',
+                        data: counts,
+                        borderColor: '#FF6347',
+                        backgroundColor: 'rgba(255, 99, 71, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderThreats(threats) {
+            const tbody = document.getElementById('threatsBody');
+            if (!threats || threats.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No threats detected</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = threats.slice(0, 10).map(threat => `
+                <tr>
+                    <td><strong>${threat.filename}</strong></td>
+                    <td style="font-family: monospace; font-size: 11px;">${threat.hash.substring(0, 16)}...</td>
+                    <td><strong>${threat.risk_score.toFixed(1)}</strong></td>
+                    <td><span class="risk-badge risk-${threat.risk_level.toLowerCase()}">${threat.risk_level}</span></td>
+                    <td style="font-size: 12px;">${new Date(threat.analyzed_at).toLocaleString()}</td>
+                    <td><a href="/report?id=${threat.id}" class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;">📊 View Report</a></td>
+                </tr>
+            `).join('');
+        }
+        
+        function renderIOCs(iocs) {
+            // Domains
+            const domains = iocs.top_domains || [];
+            document.getElementById('topDomains').innerHTML = domains.length > 0 
+                ? domains.map(d => `<li class="ioc-item">🔗 ${d[0]} (${d[1]} files)</li>`).join('')
+                : '<li class="ioc-item">No domains found</li>';
+            
+            // IPs
+            const ips = iocs.top_ips || [];
+            document.getElementById('topIPs').innerHTML = ips.length > 0
+                ? ips.map(ip => `<li class="ioc-item">🌐 ${ip[0]} (${ip[1]} files)</li>`).join('')
+                : '<li class="ioc-item">No IPs found</li>';
+            
+            // APIs
+            const apis = iocs.top_apis || [];
+            document.getElementById('topAPIs').innerHTML = apis.length > 0
+                ? apis.map(api => `<li class="ioc-item">⚙️ ${api[0]} (${api[1]} files)</li>`).join('')
+                : '<li class="ioc-item">No APIs found</li>';
+            
+            // Commands
+            const commands = iocs.top_commands || [];
+            document.getElementById('topCommands').innerHTML = commands.length > 0
+                ? commands.map(cmd => `<li class="ioc-item">💻 ${cmd[0]} (${cmd[1]} files)</li>`).join('')
+                : '<li class="ioc-item">No commands found</li>';
+        }
+        
+        function renderTimeline(timeline) {
+            const timelineDiv = document.getElementById('timeline');
+            if (!timeline || timeline.length === 0) {
+                timelineDiv.innerHTML = '<div class="loading">No activity yet</div>';
+                return;
+            }
+            
+            timelineDiv.innerHTML = timeline.slice(0, 10).map(item => {
+                const iconMap = {
+                    'malware_detected': '⚠️',
+                    'file_analyzed': '📋'
+                };
+                const icon = iconMap[item.action] || '📌';
+                
+                return `
+                    <div class="timeline-item">
+                        <div class="timeline-marker">${icon}</div>
+                        <div class="timeline-content">
+                            <h4>${item.filename}</h4>
+                            <p>Risk Level: <span class="risk-badge risk-${item.risk_level.toLowerCase()}">${item.risk_level}</span> (${item.risk_score.toFixed(1)}/100)</p>
+                            <p class="time">${new Date(item.timestamp).toLocaleString()}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function renderExecutiveSummary(summary) {
+            const div = document.getElementById('executiveSummary');
+            const findings = summary.key_findings || {};
+            
+            const html = `
+                <div>
+                    <div class="stats-row">
+                        <div class="stat">
+                            <div class="stat-value">${findings.total_files_analyzed || 0}</div>
+                            <div class="stat-label">Total Files</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">${findings.malware_detected || 0}</div>
+                            <div class="stat-label">Malware</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">${findings.detection_rate || '0%'}</div>
+                            <div class="stat-label">Detection Rate</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value">${findings.critical_threats || 0}</div>
+                            <div class="stat-label">Critical</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <h4>Threat Trend</h4>
+                        <p>${summary.threat_trend === 'increasing' ? '📈 Increasing' : summary.threat_trend === 'decreasing' ? '📉 Decreasing' : '➡️ Stable'}</p>
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <h4>Recommendations</h4>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            ${(summary.recommendations || []).map(rec => `<li>${rec}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            div.innerHTML = html;
+        }
+        
+        function refreshDashboard() {
+            document.getElementById('metricsGrid').innerHTML = '<div class="loading">Refreshing...</div>';
+            loadDashboard();
+        }
+        
+        // Load dashboard on page load
+        loadDashboard();
+        
+        // Auto-refresh every 30 seconds
+        setInterval(loadDashboard, 30000);
+    </script>
+</body>
+</html>
+

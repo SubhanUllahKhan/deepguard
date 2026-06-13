@@ -1,0 +1,577 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepGuard Report: malware_sample.exe</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --accent: #38bdf8;
+            --border: #334155;
+            --card: #020617;
+            --status: #ef4444;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --safe: #10b981;
+            --purple: #a855f7;
+        }
+        
+        * { box-sizing: border-box; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .brand {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+        .brand span { color: var(--accent); }
+        
+        .meta {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--text-dim);
+            text-align: right;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            padding: 4px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 30px;
+            width: fit-content;
+        }
+        
+        .tab {
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-dim);
+            transition: all 0.2s;
+        }
+        
+        .tab:hover { color: var(--text); }
+        .tab.active {
+            background: var(--bg);
+            color: var(--text);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        
+        /* Grid */
+        .grid {
+            display: grid;
+            gap: 24px;
+        }
+        .grid-2 { grid-template-columns: 1fr 1fr; }
+        .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+        
+        /* Cards */
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .card-header {
+            margin-bottom: 20px;
+        }
+        
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .card-subtitle {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* Typography */
+        h1 { font-size: 28px; font-weight: 800; margin: 0; }
+        h2 { font-size: 18px; font-weight: 600; margin: 0 0 16px 0; color: var(--text); }
+        
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .text-sm { font-size: 14px; }
+        .text-xs { font-size: 12px; }
+        .text-dim { color: var(--text-dim); }
+        
+        /* Components */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+        
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); border-color: rgba(239, 68, 68, 0.2); }
+        .badge-warning { background: rgba(245, 158, 11, 0.1); color: var(--warning); border-color: rgba(245, 158, 11, 0.2); }
+        .badge-safe { background: rgba(16, 185, 129, 0.1); color: var(--safe); border-color: rgba(16, 185, 129, 0.2); }
+        .badge-neutral { background: rgba(148, 163, 184, 0.1); color: var(--text-dim); border-color: rgba(148, 163, 184, 0.2); }
+        .badge-purple { background: rgba(168, 85, 247, 0.1); color: var(--purple); border-color: rgba(168, 85, 247, 0.2); }
+
+        .risk-score-large {
+            font-size: 64px;
+            font-weight: 900;
+            line-height: 1;
+            color: var(--status);
+            letter-spacing: -2px;
+        }
+        
+        /* Educational Info Box */
+        .info-box {
+            background: rgba(56, 189, 248, 0.05); /* very light blue */
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: var(--text-dim);
+            display: flex;
+            gap: 10px;
+        }
+        .info-icon { color: var(--accent); font-weight: bold; }
+        
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th {
+            text-align: left;
+            padding: 12px;
+            color: var(--text-dim);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 14px;
+        }
+        
+        tr:last-child td { border-bottom: none; }
+        
+        /* Raw Data */
+        .code-block {
+            background: #020617;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: #e2e8f0;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+        }
+
+        .key { color: var(--accent); }
+        .string { color: var(--safe); }
+        .number { color: var(--warning); }
+        .boolean { color: var(--purple); }
+        
+        /* Utilities */
+        .hidden { display: none; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .gap-2 { gap: 8px; }
+        .mt-4 { margin-top: 16px; }
+        .mb-2 { margin-bottom: 8px; }
+        
+        @media (max-width: 768px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+        }
+    </style>
+    <script>
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + id).classList.add('active');
+        }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="brand">DeepGuard<span>_INTEL</span></div>
+            <div class="meta">
+                REPORT ID: 7b2822557e8f...<br>
+                2026-01-16 13:48:24
+            </div>
+        </header>
+
+        <div class="tabs">
+            <div id="tab-overview" class="tab active" onclick="showTab('overview')">Overview</div>
+            <div id="tab-technical" class="tab" onclick="showTab('technical')">Technical Data</div>
+            <div id="tab-raw" class="tab" onclick="showTab('raw')">Raw JSON</div>
+        </div>
+
+        <!-- OVERVIEW TAB -->
+        <div id="overview" class="tab-content">
+            <div class="grid grid-2">
+                <!-- Left Column -->
+                <div class="grid">
+                    <!-- Risk Score -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Risk Assessment</div>
+                        </div>
+                        <div style="text-align: center; padding: 20px 0;">
+                            <div class="risk-score-large">8.5</div>
+                            <div class="text-dim text-xs font-mono mt-2 uppercase tracking-widest">Risk Score / 10</div>
+                            <div class="badge badge-danger mt-4" style="font-size: 14px;">
+                                CRITICAL
+                            </div>
+                        </div>
+                        <div class="info-box">
+                            <span class="info-icon">i</span>
+                            <div>
+                                This score represents the likelihood that this file is malicious. 
+                                A score above 8.0 indicates a high probability of malware.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Info -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Artifact Details</div>
+                        </div>
+                        <table>
+                            <tr>
+                                <td class="text-dim text-xs uppercase">Filename</td>
+                                <td class="font-mono text-sm" style="text-align: right;">malware_sample.exe</td>
+                            </tr>
+                            <tr>
+                                <td class="text-dim text-xs uppercase">Size</td>
+                                <td class="font-mono text-sm" style="text-align: right;">2048576 B</td>
+                            </tr>
+                            <tr>
+                                <td class="text-dim text-xs uppercase">Type</td>
+                                <td class="font-mono text-sm" style="text-align: right;">PE32 EXECUTABLE</td>
+                            </tr>
+                            <tr>
+                                <td class="text-dim text-xs uppercase">MD5</td>
+                                <td class="font-mono text-xs" style="text-align: right; word-break: break-all;">9e107d9d372bb6826bd81d3542a419d6</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="grid">
+                    <div class="card" style="height: 100%;">
+                        <div class="card-header">
+                            <div class="card-title">Executive Summary</div>
+                            <div class="card-subtitle">AI-Driven Analysis Narrative</div>
+                        </div>
+                        <div style="font-size: 14px; color: var(--text-dim); flex-grow: 1;">
+                            <p style="margin-top: 0;">
+                                The artifact <strong>malware_sample.exe</strong> has been analyzed and classified as 
+                                <strong style="color: var(--status)">CRITICAL</strong>. 
+                                This file performs actions commonly associated with malicious software, specifically related to Defense Evasion, Discovery.
+                            </p>
+                            
+                            <p style="background: rgba(255,255,255,0.03); padding: 12px; border-radius: 6px; border-left: 2px solid var(--accent);">
+                                <strong>Recommendation:</strong> Isolate and remediate immediately.
+                            </p>
+                            
+                            <div class="mt-4">
+                                <div class="text-xs font-bold text-dim uppercase mb-2">Verdict & Confidence</div>
+                                <div style="font-family: 'JetBrains Mono'; color: var(--text); padding: 12px; background: rgba(0,0,0,0.2); border-left: 2px solid var(--status);">
+                                    MALICIOUS
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Threats -->
+                    <div class="card">
+                         <div class="card-header">
+                            <div class="card-title">Threat Indicators</div>
+                            <div class="card-subtitle">Recognized malicious signatures</div>
+                        </div>
+                        <div style="display: flex; flex-wrap: gap; gap: 8px;">
+                            <span class="badge badge-danger">Suspicious_Packer</span><span class="badge badge-danger">Debugger_Check</span>
+                        </div>
+                        <div class="info-box">
+                            <span class="info-icon">i</span>
+                            <div>
+                                Indicators are based on YARA rules, which are like fingerprints for known malware families and malicious patterns.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TECHNICAL TAB -->
+        <div id="technical" class="tab-content hidden">
+            <div class="grid grid-2">
+                
+                <!-- ENTROPY ANALYSIS -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Section Entropy</div>
+                        <div class="card-subtitle">Code structure analysis</div>
+                    </div>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Section</th>
+                                <th style="text-align: right;">Entropy</th>
+                                <th style="text-align: right;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="font-mono">.text</td><td class="font-mono" style="text-align: right;">6.500</td><td style="text-align: right;"><span class="badge badge-neutral">NORMAL</span></td></tr><tr><td class="font-mono">.data</td><td class="font-mono" style="text-align: right;">3.200</td><td style="text-align: right;"><span class="badge badge-neutral">NORMAL</span></td></tr><tr><td class="font-mono">.rsrc</td><td class="font-mono" style="text-align: right;">7.800</td><td style="text-align: right;"><span class="badge badge-danger">PACKED</span></td></tr>
+                        </tbody>
+                    </table>
+                    
+                    
+                    <div class="info-box">
+                        <span class="info-icon">!</span>
+                        <div>
+                            <strong>What is Entropy?</strong> It measures randomness. Normal code has medium entropy. High entropy (marked PACKED) often means the file is compressed or encrypted to hide malicious code from antivirus scanners.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CAPABILITIES -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">CAPA Capabilities</div>
+                        <div class="card-subtitle">Detected behaviors</div>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        <span class="badge badge-purple">check for debugger</span><span class="badge badge-purple">connect to HTTP server</span><span class="badge badge-purple">create process on Windows</span>
+                    </div>
+                    <div class="info-box">
+                        <span class="info-icon">i</span>
+                        <div>
+                            The CAPA engine analyzes the file's code to determine what it isn <em>capable</em> of doing, such as "connect to the internet" or "modify files".
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- NETWORK IO ISOLATION -->
+                 <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Network Activity</div>
+                        <div class="card-subtitle">Attempted connections</div>
+                    </div>
+                    <div class="text-dim text-sm italic">No network indicators found.</div>
+                </div>
+
+
+                <!-- STRINGS -->
+                <div class="card" style="grid-column: span 2;">
+                    <div class="card-header">
+                        <div class="card-title">Strings (First 50)</div>
+                    </div>
+                    <div class="code-block" style="max-height: 300px; overflow-y: auto;">
+                        kernel32.dll<br>GetProcAddress<br>VirtualAlloc<br>IsDebuggerPresent<br>http://malicious.com/payload.bin<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string<br>random_string
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- RAW DATA TAB -->
+        <div id="raw" class="tab-content hidden">
+            <div class="card">
+                 <div class="card-header">
+                    <div class="card-title">Full Analysis JSON</div>
+                </div>
+                <div class="info-box" style="margin-top: 0; margin-bottom: 20px;">
+                    <span class="info-icon">i</span>
+                    <div>
+                        This is the raw data output from our backend analysis engine. It contains all the technical details used to generate this report.
+                    </div>
+                </div>
+                <!-- Simple JSON coloring script support could go here, for now plain text -->
+                <div class="code-block" style="white-space: pre-wrap;">
+{
+  "filename": "malware_sample.exe",
+  "file_hash": "7b2822557e8f3b1432",
+  "md5": "9e107d9d372bb6826bd81d3542a419d6",
+  "file_size": 2048576,
+  "risk_score": 85,
+  "risk_level": "CRITICAL",
+  "file_type": "PE32 Executable",
+  "strings": [
+    "kernel32.dll",
+    "GetProcAddress",
+    "VirtualAlloc",
+    "IsDebuggerPresent",
+    "http://malicious.com/payload.bin",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string",
+    "random_string"
+  ],
+  "threat_report": {
+    "summary": {
+      "verdict": "Malicious",
+      "recommendation": "Isolate and remediate immediately."
+    }
+  },
+  "capa_analysis": {
+    "capabilities_found": [
+      {
+        "name": "check for debugger"
+      },
+      {
+        "name": "connect to HTTP server"
+      },
+      {
+        "name": "create process on Windows"
+      }
+    ]
+  },
+  "yara_hits": {
+    "matches": [
+      {
+        "rule": "Suspicious_Packer"
+      },
+      {
+        "rule": "Debugger_Check"
+      }
+    ]
+  },
+  "analysis": {
+    "pe_metadata": {
+      "sections": [
+        {
+          "name": ".text",
+          "entropy": 6.5
+        },
+        {
+          "name": ".data",
+          "entropy": 3.2
+        },
+        {
+          "name": ".rsrc",
+          "entropy": 7.8
+        }
+      ]
+    }
+  },
+  "attack_techniques": {
+    "tactics_used": [
+      "Defense Evasion",
+      "Discovery"
+    ]
+  }
+}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

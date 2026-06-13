@@ -1,0 +1,1263 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detailed Malware Analysis Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .report-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+        
+        .report-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .report-header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+        
+        .report-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .report-body {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 40px;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            font-size: 24px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .section h3 {
+            color: #333;
+            font-size: 16px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .info-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .info-label {
+            color: #999;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        .info-value {
+            color: #333;
+            font-size: 14px;
+            word-break: break-all;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .risk-gauge {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .gauge-visual {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .gauge-info {
+            flex: 1;
+        }
+        
+        .gauge-label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        
+        .gauge-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .gauge-description {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .critical {
+            background-color: #DC143C;
+        }
+        
+        .high {
+            background-color: #FF6347;
+        }
+        
+        .medium {
+            background-color: #FFA500;
+        }
+        
+        .low {
+            background-color: #FFD700;
+            color: #333 !important;
+        }
+        
+        .minimal {
+            background-color: #90EE90;
+            color: #333 !important;
+        }
+        
+        .table-responsive {
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        table th {
+            background-color: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        
+        table tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .tag {
+            display: inline-block;
+            background: #e8f0ff;
+            color: #667eea;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            margin: 5px 5px 5px 0;
+            font-weight: 600;
+        }
+        
+        .tag.threat {
+            background: #ffe8e8;
+            color: #DC143C;
+        }
+        
+        .tag.success {
+            background: #e8ffe8;
+            color: #2d5f2d;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border-left: 4px solid;
+        }
+        
+        .alert-critical {
+            background-color: #ffe6e6;
+            border-left-color: #DC143C;
+            color: #DC143C;
+        }
+        
+        .alert-high {
+            background-color: #ffe6d9;
+            border-left-color: #FF6347;
+            color: #FF6347;
+        }
+        
+        .alert-medium {
+            background-color: #fff4e6;
+            border-left-color: #FFA500;
+            color: #FFA500;
+        }
+        
+        .alert-low {
+            background-color: #fffef0;
+            border-left-color: #FFD700;
+            color: #b8a600;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab-button {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: #999;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .chart-container {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            height: 300px;
+            position: relative;
+        }
+        
+        .download-section {
+            background: #f0f0f0;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary {
+            background-color: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background-color: #f0f0f0;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            margin: 10px 0;
+        }
+        
+        .recommendation {
+            background: #e8ffe8;
+            border-left: 4px solid #90EE90;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        
+        .recommendation::before {
+            content: "✓ ";
+            color: #2d5f2d;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+        
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            color: #999;
+        }
+        
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+        
+        .timeline-item {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .timeline-marker {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: #667eea;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .timeline-content {
+            flex: 1;
+        }
+        
+        .timeline-content h4 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .timeline-content p {
+            color: #666;
+            font-size: 13px;
+            margin: 5px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .report-body {
+                padding: 20px;
+            }
+            
+            .report-header {
+                padding: 20px;
+            }
+            
+            .report-header h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="report-container">
+        <!-- Header -->
+        <div class="report-header">
+            <h1>🔬 Detailed Malware Analysis Report</h1>
+            <p>Comprehensive threat intelligence and forensic analysis</p>
+        </div>
+        
+        <!-- Body -->
+        <div class="report-body">
+            <!-- File Information Section -->
+            <div class="section" id="fileSection">
+                <h2>📋 File Information</h2>
+                <div class="info-grid" id="fileInfo">
+                    <div class="loading">Loading report...</div>
+                </div>
+            </div>
+            
+            <!-- Risk Assessment Section -->
+            <div class="section" id="riskSection">
+                <h2>⚠️ Risk Assessment</h2>
+                <div id="riskGauge"></div>
+                <div id="riskDetails"></div>
+            </div>
+            
+            <!-- Tabs for detailed analysis -->
+            <div class="section">
+                <h2>📊 Detailed Analysis</h2>
+                
+                <div class="tabs" id="analysisTabsContainer">
+                    <!-- Tabs will be dynamically generated based on file type -->
+                </div>
+                
+                <!-- Dynamic tab content containers -->
+                <div id="dynamicTabContent"></div>
+            </div>
+            
+            <!-- Recommendations Section -->
+            <div class="section">
+                <h2>💡 Recommendations</h2>
+                <div id="recommendations"></div>
+            </div>
+            
+            <!-- Download Section -->
+            <div class="download-section" id="downloadSection">
+                <button class="btn btn-primary" onclick="window.location.href='/api/results/' + analysisId + '/report/html?token=' + localStorage.getItem('token')">📥 Download HTML Report</button>
+                <button class="btn btn-primary" onclick="downloadExcel()">📊 Download Excel Report</button>
+                <button class="btn btn-secondary" onclick="window.print()">🖨️ Print Report</button>
+                <a href="/" class="btn btn-secondary">← Back to Upload</a>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Get analysis ID from URL
+        const analysisId = new URLSearchParams(window.location.search).get('id');
+        let reportData = {};
+        
+        if (!analysisId) {
+            document.querySelector('.report-body').innerHTML = '<div class="alert alert-critical">❌ Error: No analysis ID provided</div>';
+        }
+        
+        async function loadReport() {
+            try {
+                const response = await fetch(`/api/results/${analysisId}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const jsonData = await response.json();
+                console.log('API Response:', jsonData); // Debug
+                
+                // Handle both response formats
+                reportData = jsonData.data || jsonData;
+                
+                renderFileInfo(reportData);
+                renderRiskAssessment(reportData);
+                renderFileTypeSpecificAnalysis(reportData);
+                renderRecommendations(reportData);
+                
+            } catch (error) {
+                console.error('Error loading report:', error);
+                document.querySelector('.report-body').innerHTML = `<div class="alert alert-critical">❌ Error loading report: ${error.message}</div>`;
+            }
+        }
+        
+        function renderFileTypeSpecificAnalysis(data) {
+            const fileType = getFileType(data) || 'unknown';
+            const tabsContainer = document.getElementById('analysisTabsContainer');
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            let tabs = [];
+            
+            // Route to analysis based on file type
+            if (fileType.includes('binary') || fileType.includes('executable') || fileType.includes('PE')) {
+                tabs = ['capa', 'detections'];
+                renderBinaryAnalysis(data);
+            } else if (fileType.includes('PDF') || fileType.includes('pdf')) {
+                tabs = ['pdf'];
+                renderPDFAnalysis(data);
+            } else if (fileType.includes('Office') || fileType.includes('office')) {
+                tabs = ['office'];
+                renderOfficeAnalysis(data);
+            } else if (fileType.includes('Archive') || fileType.includes('archive')) {
+                tabs = ['archive'];
+                renderArchiveAnalysis(data);
+            } else if (fileType.includes('Script') || fileType.includes('script')) {
+                tabs = ['script'];
+                renderScriptAnalysis(data);
+            } else if (fileType.includes('Email') || fileType.includes('email')) {
+                tabs = ['email'];
+                renderEmailAnalysis(data);
+            } else if (fileType.includes('Media') || fileType.includes('media')) {
+                tabs = ['media'];
+                renderMediaAnalysis(data);
+            } else if (fileType.includes('Android') || fileType.includes('android')) {
+                tabs = ['android'];
+                renderAndroidAnalysis(data);
+            } else if (fileType.includes('Firmware') || fileType.includes('firmware')) {
+                tabs = ['firmware'];
+                renderFirmwareAnalysis(data);
+            } else if (fileType.includes('Memory') || fileType.includes('memory')) {
+                tabs = ['memory'];
+                renderMemoryAnalysis(data);
+            } else {
+                // Fallback: show generic analysis
+                tabs = ['capa', 'detections'];
+                renderBinaryAnalysis(data);
+            }
+            
+            // Generate tab buttons
+            let tabsHTML = '';
+            tabs.forEach((tab, idx) => {
+                const tabLabel = getTabLabel(tab);
+                const activeClass = idx === 0 ? 'active' : '';
+                tabsHTML += `<button class="tab-button ${activeClass}" onclick="switchTab('${tab}')">${tabLabel}</button>`;
+            });
+            tabsContainer.innerHTML = tabsHTML;
+        }
+        
+        function renderBinaryAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create both tabs for binary analysis
+            const tabsContent = `
+                <div id="capa" class="tab-content active">
+                    <h3>CAPA Behavior Capabilities</h3>
+                    <div id="capaContent"></div>
+                </div>
+                <div id="detections" class="tab-content">
+                    <h3>DIE & PE Detections</h3>
+                    <div id="detectionsContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabsContent;
+            
+            // Now render the actual content
+            renderCAPAAnalysis(data);
+            renderDetections(data);
+        }
+        
+        function getTabLabel(tabName) {
+            const labels = {
+                'capa': '🔴 CAPA Capabilities',
+                'detections': '🔍 DIE & PE Detections',
+                'pdf': '📄 PDF Analysis',
+                'office': '📊 Office Macros & Content',
+                'archive': '📦 Archive Contents',
+                'script': '📝 Script Analysis',
+                'email': '✉️ Email Analysis',
+                'media': '🖼️ Media Analysis',
+                'android': '🤖 Android Analysis',
+                'firmware': '⚙️ Firmware Analysis',
+                'memory': '💾 Memory Analysis'
+            };
+            return labels[tabName] || tabName;
+        }
+        
+        function renderPDFAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create the PDF tab structure
+            const tabContent = `
+                <div id="pdf" class="tab-content active">
+                    <h3>📄 PDF Analysis Results</h3>
+                    <div id="pdfContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabContent;
+            
+            const pdfContent = document.getElementById('pdfContent');
+            let html = '<div>';
+            
+            const specialized = data.full_analysis || {};
+            if (specialized.has_javascript) {
+                html += '<div class="alert alert-high">⚠️ JavaScript detected in PDF</div>';
+            }
+            if (specialized.embedded_files && specialized.embedded_files.length > 0) {
+                html += `<h3>📎 Embedded Files</h3><ul>${specialized.embedded_files.map(f => `<li>${f}</li>`).join('')}</ul>`;
+            }
+            if (specialized.launch_actions && specialized.launch_actions.length > 0) {
+                html += `<h3>🔗 Launch Actions</h3><ul>${specialized.launch_actions.map(a => `<li>${a}</li>`).join('')}</ul>`;
+            }
+            if (specialized.suspicious_objects && specialized.suspicious_objects.length > 0) {
+                html += `<h3>⚠️ Suspicious Objects</h3><ul>${specialized.suspicious_objects.map(o => `<li>${o}</li>`).join('')}</ul>`;
+            }
+            if (specialized.metadata && Object.keys(specialized.metadata).length > 0) {
+                html += '<h3>📋 Metadata</h3><table>';
+                Object.entries(specialized.metadata).forEach(([key, val]) => {
+                    html += `<tr><td><strong>${key}</strong></td><td>${val}</td></tr>`;
+                });
+                html += '</table>';
+            }
+            
+            pdfContent.innerHTML = html + '</div>';
+        }
+        
+        function renderOfficeAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create the Office tab structure
+            const tabContent = `
+                <div id="office" class="tab-content active">
+                    <h3>📊 Office Document Analysis</h3>
+                    <div id="officeContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabContent;
+            
+            const officeContent = document.getElementById('officeContent');
+            let html = '<div>';
+            
+            const specialized = data.full_analysis || {};
+            if (specialized.has_macros) {
+                html += '<div class="alert alert-high">⚠️ VBA Macros detected</div>';
+            }
+            if (specialized.vba_macros && specialized.vba_macros.length > 0) {
+                html += '<h3>🔴 VBA Macros</h3>';
+                specialized.vba_macros.forEach(macro => {
+                    html += `<div style="background:#f5f5f5;padding:10px;margin:5px 0;border-radius:3px;"><strong>${macro.stream}</strong><br><code style="font-size:11px;">${macro.code_preview}</code></div>`;
+                });
+            }
+            if (specialized.dde_links && specialized.dde_links.length > 0) {
+                html += `<h3>⚠️ DDE Links</h3><ul>${specialized.dde_links.map(l => `<li>${l}</li>`).join('')}</ul>`;
+            }
+            if (specialized.auto_exec_keywords && specialized.auto_exec_keywords.length > 0) {
+                html += `<h3>🚨 Auto-Execute Keywords</h3><ul>${specialized.auto_exec_keywords.map(k => `<li>${k}</li>`).join('')}</ul>`;
+            }
+            
+            officeContent.innerHTML = html + '</div>';
+        }
+        
+        function renderArchiveAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create the Archive tab structure
+            const tabContent = `
+                <div id="archive" class="tab-content active">
+                    <h3>📦 Archive Contents Analysis</h3>
+                    <div id="archiveContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabContent;
+            
+            const archiveContent = document.getElementById('archiveContent');
+            let html = '<div>';
+            
+            const specialized = data.full_analysis || {};
+            if (specialized.is_password_protected) {
+                html += '<div class="alert alert-high">🔒 Password-protected archive</div>';
+            }
+            if (specialized.total_files) {
+                html += `<p><strong>Total Files:</strong> ${specialized.total_files}</p>`;
+            }
+            if (specialized.executable_content && specialized.executable_content.length > 0) {
+                html += `<h3>⚠️ Executable Files</h3><ul>${specialized.executable_content.map(e => `<li>${e}</li>`).join('')}</ul>`;
+            }
+            if (specialized.suspicious_names && specialized.suspicious_names.length > 0) {
+                html += `<h3>🚨 Suspicious Filenames</h3><ul>${specialized.suspicious_names.map(s => `<li>${s}</li>`).join('')}</ul>`;
+            }
+            if (specialized.files_in_archive && specialized.files_in_archive.length > 0) {
+                html += '<h3>📄 File Listing</h3><table><tr><th>Filename</th><th>Size</th></tr>';
+                specialized.files_in_archive.forEach(f => {
+                    html += `<tr><td>${f.name}</td><td>${formatBytes(f.size)}</td></tr>`;
+                });
+                html += '</table>';
+            }
+            
+            archiveContent.innerHTML = html + '</div>';
+        }
+        
+        function renderScriptAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create the Script tab structure
+            const tabContent = `
+                <div id="script" class="tab-content active">
+                    <h3>📝 Script Analysis</h3>
+                    <div id="scriptContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabContent;
+            
+            const scriptContent = document.getElementById('scriptContent');
+            let html = '<div>';
+            
+            const specialized = data.full_analysis || {};
+            if (specialized.script_language) {
+                html += `<p><strong>Language:</strong> ${specialized.script_language}</p>`;
+            }
+            if (specialized.obfuscation_indicators && specialized.obfuscation_indicators.length > 0) {
+                html += `<div class="alert alert-high"><strong>🔐 Obfuscation Detected:</strong><ul>${specialized.obfuscation_indicators.map(o => `<li>${o}</li>`).join('')}</ul></div>`;
+            }
+            if (specialized.encoded_payloads && specialized.encoded_payloads.length > 0) {
+                html += `<div class="alert alert-high"><strong>⚠️ Encoded Payloads:</strong><ul>${specialized.encoded_payloads.map(p => `<li>${p}</li>`).join('')}</ul></div>`;
+            }
+            if (specialized.dangerous_apis && specialized.dangerous_apis.length > 0) {
+                html += `<h3>🚨 Dangerous APIs</h3><ul>${specialized.dangerous_apis.map(api => `<li><code>${api}</code></li>`).join('')}</ul>`;
+            }
+            if (specialized.network_indicators && specialized.network_indicators.length > 0) {
+                html += `<h3>🌐 Network Indicators</h3><ul>${specialized.network_indicators.map(ni => `<li>${ni}</li>`).join('')}</ul>`;
+            }
+            
+            scriptContent.innerHTML = html + '</div>';
+        }
+        
+        function renderEmailAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create the Email tab structure
+            const tabContent = `
+                <div id="email" class="tab-content active">
+                    <h3>✉️ Email Analysis</h3>
+                    <div id="emailContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabContent;
+            
+            const emailContent = document.getElementById('emailContent');
+            let html = '<div>';
+            
+            const specialized = data.full_analysis || {};
+            html += `<p><strong>From:</strong> ${specialized.sender || 'N/A'}</p>`;
+            html += `<p><strong>To:</strong> ${specialized.recipient || 'N/A'}</p>`;
+            html += `<p><strong>Subject:</strong> ${specialized.subject || 'N/A'}</p>`;
+            
+            if (specialized.spoofing_indicators && specialized.spoofing_indicators.length > 0) {
+                html += `<div class="alert alert-high"><strong>⚠️ Spoofing Indicators:</strong><ul>${specialized.spoofing_indicators.map(s => `<li>${s}</li>`).join('')}</ul></div>`;
+            }
+            if (specialized.attachments && specialized.attachments.length > 0) {
+                html += '<h3>📎 Attachments</h3><table><tr><th>Filename</th><th>MIME Type</th></tr>';
+                specialized.attachments.forEach(a => {
+                    html += `<tr><td>${a.name}</td><td>${a.mime_type}</td></tr>`;
+                });
+                html += '</table>';
+            }
+            if (specialized.urls_in_body && specialized.urls_in_body.length > 0) {
+                html += `<h3>🔗 URLs</h3><ul>${specialized.urls_in_body.map(u => `<li><a href="${u}" target="_blank">${u}</a></li>`).join('')}</ul>`;
+            }
+            
+            emailContent.innerHTML = html + '</div>';
+        }
+        
+        function renderMediaAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create the Media tab structure
+            const tabContent = `
+                <div id="media" class="tab-content active">
+                    <h3>🖼️ Media Analysis</h3>
+                    <div id="mediaContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabContent;
+            
+            const mediaContent = document.getElementById('mediaContent');
+            let html = '<div>';
+            
+            const specialized = data.full_analysis || {};
+            if (specialized.image_format) html += `<p><strong>Format:</strong> ${specialized.image_format}</p>`;
+            if (specialized.dimensions) html += `<p><strong>Dimensions:</strong> ${specialized.dimensions}</p>`;
+            
+            if (specialized.steganography_hints && specialized.steganography_hints.length > 0) {
+                html += `<div class="alert alert-medium"><strong>⚠️ Steganography Hints:</strong><ul>${specialized.steganography_hints.map(s => `<li>${s}</li>`).join('')}</ul></div>`;
+            }
+            if (specialized.embedded_content && specialized.embedded_content.length > 0) {
+                html += `<h3>📦 Embedded Content</h3><ul>${specialized.embedded_content.map(e => `<li>${e}</li>`).join('')}</ul>`;
+            }
+            if (specialized.metadata && Object.keys(specialized.metadata).length > 0) {
+                html += '<h3>📋 EXIF Metadata</h3><table>';
+                Object.entries(specialized.metadata).forEach(([key, val]) => {
+                    html += `<tr><td><strong>${key}</strong></td><td>${val}</td></tr>`;
+                });
+                html += '</table>';
+            }
+            
+            mediaContent.innerHTML = html + '</div>';
+        }
+        
+        function renderAndroidAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create the Android tab structure
+            const tabContent = `
+                <div id="android" class="tab-content active">
+                    <h3>🤖 Android APK Analysis</h3>
+                    <div id="androidContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabContent;
+            
+            const androidContent = document.getElementById('androidContent');
+            let html = '<div>';
+            
+            const specialized = data.full_analysis || {};
+            if (specialized.package_name) html += `<p><strong>Package:</strong> ${specialized.package_name}</p>`;
+            
+            if (specialized.suspicious_permissions && specialized.suspicious_permissions.length > 0) {
+                html += `<div class="alert alert-high"><strong>⚠️ Dangerous Permissions:</strong><ul>${specialized.suspicious_permissions.map(p => `<li>${p}</li>`).join('')}</ul></div>`;
+            }
+            if (specialized.permissions && specialized.permissions.length > 0) {
+                html += `<h3>📋 All Permissions</h3><ul>${specialized.permissions.map(p => `<li>${p}</li>`).join('')}</ul>`;
+            }
+            if (specialized.api_calls && specialized.api_calls.length > 0) {
+                html += `<h3>🔴 API Calls</h3><ul>${specialized.api_calls.map(api => `<li><code>${api}</code></li>`).join('')}</ul>`;
+            }
+            
+            androidContent.innerHTML = html + '</div>';
+        }
+        
+        function renderFirmwareAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create the Firmware tab structure
+            const tabContent = `
+                <div id="firmware" class="tab-content active">
+                    <h3>⚙️ Firmware Analysis</h3>
+                    <div id="firmwareContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabContent;
+            
+            const firmwareContent = document.getElementById('firmwareContent');
+            let html = '<div>';
+            
+            const specialized = data.full_analysis || {};
+            if (specialized.detected_signatures && specialized.detected_signatures.length > 0) {
+                html += '<h3>📡 Detected Signatures</h3><table><tr><th>Offset</th><th>Description</th></tr>';
+                specialized.detected_signatures.forEach(sig => {
+                    html += `<tr><td><code>${sig.offset}</code></td><td>${sig.description}</td></tr>`;
+                });
+                html += '</table>';
+            }
+            if (specialized.credentials_hints && specialized.credentials_hints.length > 0) {
+                html += `<div class="alert alert-high"><strong>🚨 Credential Hints:</strong><ul>${specialized.credentials_hints.map(c => `<li>${c}</li>`).join('')}</ul></div>`;
+            }
+            if (specialized.strings_found && specialized.strings_found.length > 0) {
+                html += `<h3>🔤 Extracted Strings (Sample)</h3><ul>${specialized.strings_found.slice(0, 10).map(s => `<li><code>${s}</code></li>`).join('')}</ul>`;
+            }
+            
+            firmwareContent.innerHTML = html + '</div>';
+        }
+        
+        function renderMemoryAnalysis(data) {
+            const contentContainer = document.getElementById('dynamicTabContent');
+            
+            // Create the Memory tab structure
+            const tabContent = `
+                <div id="memory" class="tab-content active">
+                    <h3>💾 Memory Dump Analysis</h3>
+                    <div id="memoryContent"></div>
+                </div>
+            `;
+            contentContainer.innerHTML = tabContent;
+            
+            const memoryContent = document.getElementById('memoryContent');
+            let html = '<div>';
+            
+            const specialized = data.full_analysis || {};
+            if (specialized.executable_hints && specialized.executable_hints.length > 0) {
+                html += `<div class="alert alert-high"><strong>⚠️ Executable Code Traces:</strong><ul>${specialized.executable_hints.map(e => `<li>${e}</li>`).join('')}</ul></div>`;
+            }
+            if (specialized.process_hints && specialized.process_hints.length > 0) {
+                html += `<h3>🔴 Process Traces</h3><ul>${specialized.process_hints.map(p => `<li><code>${p}</code></li>`).join('')}</ul>`;
+            }
+            if (specialized.network_indicators && specialized.network_indicators.length > 0) {
+                html += `<h3>🌐 Network Indicators</h3><ul>${specialized.network_indicators.map(ni => `<li>${ni}</li>`).join('')}</ul>`;
+            }
+            if (specialized.strings_extracted && specialized.strings_extracted.length > 0) {
+                html += `<h3>🔤 Extracted Strings (Sample)</h3><ul>${specialized.strings_extracted.slice(0, 10).map(s => `<li><code>${s}</code></li>`).join('')}</ul>`;
+            }
+            
+            memoryContent.innerHTML = html + '</div>';
+        }
+        
+        function renderFileInfo(data) {
+            const fileInfo = document.getElementById('fileInfo');
+            
+            // Extract hashes from data
+            const sha256 = data.file_hash || data.hash_sha256 || 'N/A';
+            const sha1 = data.hash_sha1 || 'N/A';
+            const md5 = data.hash_md5 || 'N/A';
+            
+            fileInfo.innerHTML = `
+                <div class="info-item">
+                    <div class="info-label">📄 Filename</div>
+                    <div class="info-value">${data.filename || 'Unknown'}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">💾 File Size</div>
+                    <div class="info-value">${formatBytes(data.file_size || 0)}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">🔐 SHA256</div>
+                    <div class="info-value" style="word-break: break-all; font-size: 12px;">${sha256}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">🔐 SHA1</div>
+                    <div class="info-value" style="word-break: break-all; font-size: 12px;">${sha1}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">🔐 MD5</div>
+                    <div class="info-value" style="word-break: break-all; font-size: 12px;">${md5}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">🏷️ File Type</div>
+                    <div class="info-value">${getFileType(data) || 'Unknown'}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">📅 Analysis Date</div>
+                    <div class="info-value">${formatDate(data.created_at) || 'N/A'}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">✅ Status</div>
+                    <div class="info-value"><span class="tag">${data.analysis_status || 'Unknown'}</span></div>
+                </div>
+            `;
+        }
+        
+        function renderRiskAssessment(data) {
+            // Backend uses a 0-100 risk score; keep the same scale in the UI.
+            const numericScore = Number(data.risk_score || 0);
+            const score = numericScore.toFixed(1);
+            const level = getRiskLevel(numericScore);
+            const gaugeClass = level.toLowerCase();
+            
+            const riskGauge = document.getElementById('riskGauge');
+            riskGauge.innerHTML = `
+                <div class="risk-gauge">
+                    <div class="gauge-visual ${gaugeClass}">${score}</div>
+                    <div class="gauge-info">
+                        <div class="gauge-label">⚠️ Overall Risk Score</div>
+                        <div class="gauge-title">${level}</div>
+                        <div class="gauge-description">
+                            This file has been classified as <strong>${level}</strong> based on comprehensive analysis of
+                            behavioral patterns, detection signatures, and evasion techniques.
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            const riskDetails = document.getElementById('riskDetails');
+            
+            // Safely parse analysis data (only CAPA is used in the simplified pipeline)
+            const capaData = parseAnalysisData(data.capa_analysis);
+            
+            riskDetails.innerHTML = `
+                <div class="alert alert-${gaugeClass}">
+                    <strong>Risk Level: ${level}</strong><br>
+                    Score: ${score}/100
+                </div>
+                <div style="margin-top: 15px;">
+                    <h3>Score Breakdown</h3>
+                    <table>
+                        <tr>
+                            <td><strong>🔴 CAPA Behavior Risk</strong></td>
+                            <td>${(capaData && capaData.risk_assessment) ? capaData.risk_assessment.risk_score + '/100' : 'N/A'}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>🔍 DIE Indicators</strong></td>
+                            <td>
+                                ${Array.isArray(data.die_detections) ? data.die_detections.length : 0} signatures;
+                                ${data.die_packed ? 'packed/protected binary' : 'not packed'}
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            `;
+        }
+        
+        function renderCAPAAnalysis(data) {
+            // Get capaContent element (created by renderBinaryAnalysis)
+            const capaContent = document.getElementById('capaContent');
+            const capaData = parseAnalysisData(data.capa_analysis);
+            
+            if (!capaData || capaData.analysis_status !== 'success') {
+                capaContent.innerHTML = `<p>ℹ️ CAPA analysis ${capaData && capaData.error ? 'failed: ' + capaData.error : 'not available'}.</p>`;
+                return;
+            }
+            
+            let html = '<div>';
+            
+            // Risk Assessment
+            if (capaData.risk_assessment) {
+                html += '<h3>⚠️ Risk Assessment</h3>';
+                html += `
+                    <div class="info-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="info-item">
+                            <div class="info-label">Risk Score</div>
+                            <div class="info-value">${capaData.risk_assessment.risk_score}/100</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Risk Level</div>
+                            <div class="info-value">${capaData.risk_assessment.risk_level}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Total Capabilities</div>
+                            <div class="info-value">${capaData.risk_assessment.total_capabilities}</div>
+                        </div>
+                    </div>
+                `;
+                
+                if (capaData.risk_assessment.risk_factors && capaData.risk_assessment.risk_factors.length > 0) {
+                    html += '<h4>🔴 Risk Factors</h4>';
+                    html += '<ul>';
+                    capaData.risk_assessment.risk_factors.forEach(factor => {
+                        html += `<li><strong>${factor}</strong></li>`;
+                    });
+                    html += '</ul>';
+                }
+            }
+            
+            // Capabilities
+            if (capaData.capabilities_found && capaData.capabilities_found.length > 0) {
+                html += '<h3>🔧 Detected Capabilities</h3>';
+                html += '<div class="table-responsive"><table>';
+                html += '<tr><th>Capability</th><th>Category</th><th>Severity</th></tr>';
+                capaData.capabilities_found.forEach(cap => {
+                    html += `
+                        <tr>
+                            <td>${cap.name || 'Unknown'}</td>
+                            <td><span class="tag">${cap.category || 'N/A'}</span></td>
+                            <td><span class="tag threat">${cap.severity || 'MEDIUM'}</span></td>
+                        </tr>
+                    `;
+                });
+                html += '</table></div>';
+            }
+            
+            // Behaviors
+            if (capaData.behaviors && capaData.behaviors.length > 0) {
+                html += '<h3>🎯 Detected Behaviors</h3>';
+                html += '<div class="table-responsive"><table>';
+                html += '<tr><th>Behavior</th><th>Count</th><th>Severity</th></tr>';
+                capaData.behaviors.forEach(behavior => {
+                    html += `
+                        <tr>
+                            <td><strong>${behavior.name || 'Unknown'}</strong></td>
+                            <td>${behavior.count || 0}</td>
+                            <td><span class="tag threat">${behavior.severity || 'MEDIUM'}</span></td>
+                        </tr>
+                    `;
+                });
+                html += '</table></div>';
+            }
+            
+            // Techniques
+            if (capaData.techniques && capaData.techniques.length > 0) {
+                html += '<h3>🎭 MITRE ATT&CK Techniques</h3>';
+                html += '<div class="table-responsive"><table>';
+                html += '<tr><th>Technique ID</th><th>Name</th><th>Tactic</th></tr>';
+                capaData.techniques.forEach(tech => {
+                    html += `
+                        <tr>
+                            <td><strong>${tech.id || 'N/A'}</strong></td>
+                            <td>${tech.name || 'Unknown'}</td>
+                            <td><span class="tag">${tech.tactic || 'N/A'}</span></td>
+                        </tr>
+                    `;
+                });
+                html += '</table></div>';
+            }
+            
+            html += '</div>';
+            capaContent.innerHTML = html;
+        }
+        
+        
+        function renderDetections(data) {
+            const detectionsContent = document.getElementById('detectionsContent');
+            
+            let html = '<div>';
+            
+            // YARA results
+            const yaraHits = data.yara_hits || [];
+            if (yaraHits.length > 0) {
+                html += '<h3>✅ YARA Signature Matches</h3>';
+                if (Array.isArray(yaraHits)) {
+                    html += yaraHits.map(hit => {
+                        const rule = typeof hit === 'object' ? hit.rule || JSON.stringify(hit) : hit;
+                        return `<div class="alert alert-high"><strong>${rule}</strong></div>`;
+                    }).join('');
+                } else {
+                    html += `<div class="alert alert-high"><strong>${yaraHits}</strong></div>`;
+                }
+            } else {
+                html += '<h3>YARA Signatures</h3><p>ℹ️ No malicious signatures matched.</p>';
+            }
+            
+            // DIE / Detect It Easy metadata – show in a readable table instead of raw JSON
+            const dieResults = data.packer_info;
+            if (dieResults && typeof dieResults === 'object' && Object.keys(dieResults).length > 0) {
+                html += '<h3>🔍 DIE (Detect It Easy)</h3>';
+                html += '<table>';
+                for (const [key, value] of Object.entries(dieResults)) {
+                    const display =
+                        typeof value === 'object'
+                            ? JSON.stringify(value)
+                            : String(value);
+                    html += `<tr><td><strong>${key}</strong></td><td>${display}</td></tr>`;
+                }
+                html += '</table>';
+            }
+            
+            // PE Analysis
+            const peResults = data.pe_metadata;
+            if (peResults && typeof peResults === 'object' && Object.keys(peResults).length > 0) {
+                html += '<h3>📦 PE Analysis</h3>';
+                html += '<table>';
+                for (const [key, value] of Object.entries(peResults)) {
+                    html += `<tr><td><strong>${key}</strong></td><td>${typeof value === 'object' ? JSON.stringify(value) : value}</td></tr>`;
+                }
+                html += '</table>';
+            }
+            
+            html += '</div>';
+            detectionsContent.innerHTML = html;
+        }
+        
+        function renderRecommendations(data) {
+            const recommendationsDiv = document.getElementById('recommendations');
+            const score = Number(data.risk_score || 0);
+            
+            let recs = [];
+            
+            if (score >= 80) {
+                recs.push('Immediately quarantine and isolate this file');
+                recs.push('Alert security team and investigate the source');
+                recs.push('Check for lateral movement in the network');
+                recs.push('Review file access logs');
+            } else if (score >= 60) {
+                recs.push('Monitor file execution and related processes');
+                recs.push('Review network connections from this file');
+                recs.push('Consider sandboxing for further analysis');
+                recs.push('Track any similar files for patterns');
+            } else if (score >= 20) {
+                recs.push('Add to watch list for future reference');
+                recs.push('Monitor for suspicious behavior');
+                recs.push('Keep security software up to date');
+            } else {
+                recs.push('File appears to be benign');
+                recs.push('Continue regular monitoring');
+                recs.push('Maintain security best practices');
+            }
+            
+            recommendationsDiv.innerHTML = recs.map(rec => `<div class="recommendation">${rec}</div>`).join('');
+        }
+        
+        function switchTab(tab) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function parseAnalysisData(jsonData) {
+            if (typeof jsonData === 'string') {
+                try {
+                    return JSON.parse(jsonData);
+                } catch (e) {
+                    return {};
+                }
+            }
+            return jsonData || {};
+        }
+        
+        function getRiskLevel(score) {
+            // Match thresholds from backend MalwareAnalyzer._get_risk_level (0-100 scale)
+            if (score >= 80) return 'CRITICAL';
+            if (score >= 60) return 'HIGH';
+            if (score >= 40) return 'MEDIUM';
+            if (score >= 20) return 'LOW';
+            return 'MINIMAL';
+        }
+        
+        function getEvasionLevel(score) {
+            if (score >= 8) return 'CRITICAL';
+            if (score >= 6) return 'HIGH';
+            if (score >= 4) return 'MEDIUM';
+            if (score >= 2) return 'LOW';
+            return 'MINIMAL';
+        }
+        
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+        
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            try {
+                return new Date(dateStr).toLocaleString();
+            } catch (e) {
+                return dateStr;
+            }
+        }
+        
+        function getFileType(data) {
+            if (data.pe_metadata && typeof data.pe_metadata === 'object') {
+                return data.pe_metadata.machine_type || 'Binary';
+            }
+            return 'Binary';
+        }
+        
+        async function downloadPDF() {
+            window.open(`/api/results/${analysisId}/report/pdf`);
+        }
+        
+        async function downloadExcel() {
+            window.open(`/api/results/${analysisId}/report/excel`);
+        }
+        
+        // Load report on page load
+        loadReport();
+    </script>
+</body>
+</html>
+

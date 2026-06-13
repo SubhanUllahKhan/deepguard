@@ -1,0 +1,58 @@
+Virus Detection Project — SRS Main Points (Concise)
+
+Purpose
+- Provide concise software requirements for file ingestion, multi-file-type analysis, risk scoring, reporting, storage, UI, and deployment.
+
+Core Components
+- Analyzer Dispatcher: Route uploaded files to the correct analyzer based on detected file type. Extensible to add new analyzers.
+- Specialized Analyzers: Each returns structured findings and a risk score.
+  - Executables: CAPA capabilities, YARA matches, packer/DIE info, PE metadata.
+  - PDFs: JavaScript, embedded files, launch actions, suspicious objects.
+  - Office Docs: VBA macros, DDE links, auto-exec indicators.
+  - Archives: File listing, password protection, embedded executables.
+  - Scripts: Obfuscation indicators, dangerous API usage.
+  - Email: Headers, attachments, embedded URLs, spoofing signals.
+  - Media: Metadata, steganography hints, embedded content.
+  - Android: APK permissions, suspicious APIs.
+  - Firmware: Signature detection, credential hints, strings.
+  - Memory: Executable traces, process/network indicators.
+
+Functional Requirements
+- File Upload: Drag-and-drop UI, accepted-type list, XHR upload with progress, clear success/failure feedback.
+- Analysis Flow: Compute hashes, persist file, call dispatcher, store analyzer output and `risk_score`/`risk_level`.
+- Reporting: Produce `threat_report` with summary and `specialized_findings`; show CAPA/DIE only for binaries.
+- Dynamic Report UI: Render tabs based on `file_type`, showing only relevant analysis sections.
+- Extensibility: New analyzers must return consistent structure (`file_type`, `findings`, `risk_score`).
+
+Non-Functional Requirements
+- Performance: Support asynchronous/queued analysis for large files.
+- Scalability: Run analyzers in worker pools; support concurrent storage.
+- Reliability: Graceful handling of missing/partial analyzer outputs; no 500s for unknown types.
+- Security: Validate/sanitize uploads, secure storage, avoid executing untrusted code in-process.
+
+Data & Storage
+- Persistence: Store full analyzer output and `threat_report` in MongoDB `analysis_results`.
+- Record Fields: filename, hashes, size, file_type, full_analysis, threat_report, user_id, timestamps.
+- Export & Retention: Support EJSON export and configurable retention policy.
+
+Auth & Access
+- Use Flask-Login (or equivalent). Only owners/admins can view analyses.
+
+Interfaces
+- API: `/api/upload`, `/api/results/<id>` returning structured JSON with `file_type`, `full_analysis`, and `threat_report`.
+- Frontend: Responsive upload and report pages that render dynamic tabs and content.
+
+Testing
+- Unit tests for dispatcher routing, analyzer parsing, scoring, and report generation.
+- Integration tests for upload→analyze→store→display flows; UI tests for tab visibility.
+
+Deployment Notes
+- Include analyzer dependencies in `requirements.txt`.
+- Prefer containerized deployment and worker processes for analysis.
+- Log analysis events and failures; surface actionable error messages in the UI.
+
+Acceptance Criteria
+- Supported uploads produce a stored analysis with `file_type` and `threat_report`.
+- Report UI displays only file-type-relevant tabs (no CAPA/DIE for PDFs/archives).
+- New analyzers integrate by registering in the dispatcher without UI changes.
+- System handles partial/missing outputs gracefully without server errors.

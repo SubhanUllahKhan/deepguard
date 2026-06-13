@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Malware Analysis - DIE & CAPA</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header-text {
+            text-align: left;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 6px; }
+        .header p { font-size: 14px; opacity: 0.9; }
+        .nav-links a {
+            display: inline-block;
+            margin-left: 10px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            text-decoration: none;
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.5);
+            background: rgba(0,0,0,0.1);
+        }
+        .nav-links a.active {
+            background: #ffffff;
+            color: #4f46e5;
+            border-color: #ffffff;
+        }
+        
+        .upload-box {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+        
+        .drop-zone {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .drop-zone:hover {
+            background: #f8f9ff;
+            border-color: #764ba2;
+        }
+        .drop-zone.drag-over {
+            background: #667eea;
+            color: white;
+            border-color: white;
+        }
+        
+        .drop-zone input {
+            display: none;
+        }
+        
+        .upload-icon { font-size: 48px; margin-bottom: 15px; }
+        .drop-zone p { color: #666; font-size: 16px; }
+        
+        .results-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+        
+        .result-item {
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .risk-score {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .risk-badge {
+            font-size: 24px;
+            font-weight: bold;
+            padding: 10px 20px;
+            border-radius: 8px;
+            min-width: 100px;
+            text-align: center;
+        }
+        
+        .risk-CRITICAL { background: #ff4444; color: white; }
+        .risk-HIGH { background: #ff9800; color: white; }
+        .risk-MEDIUM { background: #ffc107; color: white; }
+        .risk-LOW { background: #4caf50; color: white; }
+        .risk-MINIMAL { background: #2196f3; color: white; }
+        
+        .risk-details {
+            flex: 1;
+        }
+        
+        .filename { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+        .file-hash { font-size: 12px; color: #999; font-family: monospace; margin-bottom: 10px; }
+        
+        .analysis-section {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .section-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .section-content {
+            color: #555;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .threat-summary {
+            background: #f5f5f5;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+        
+        .recommendations {
+            background: #fffbea;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .recommendations ul {
+            margin-left: 20px;
+            font-size: 14px;
+        }
+        
+        .recommendations li {
+            margin-bottom: 5px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #c62828;
+        }
+
+        #resultsContainer {
+            display: none;
+        }
+
+        .hidden { display: none; }
+
+        .result-actions {
+            margin-top: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .result-actions a {
+            font-size: 13px;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #e5e7eb;
+            color: #374151;
+            background: #f9fafb;
+        }
+        .result-actions a.primary {
+            background: #4f46e5;
+            color: #ffffff;
+            border-color: #4f46e5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-text">
+                <h1>🔍 Malware Analysis System</h1>
+                <p>Upload a sample to run full static analysis and scoring</p>
+            </div>
+            <div class="nav-links">
+                <a href="/" class="active">Upload</a>
+                <a href="/results">Results</a>
+                <a href="/dashboard">Dashboard</a>
+                <a href="/logout">Logout</a>
+            </div>
+        </div>
+
+        <div class="upload-box">
+            <div class="drop-zone" id="dropZone">
+                <div class="upload-icon">📁</div>
+                <p><strong>Drop your file here</strong> or click to select</p>
+                <p style="font-size: 12px; margin-top: 10px; color: #999;">Supported: executables, PDFs, Office, archives, scripts, images, Android, firmware, memory dumps</p>
+                <input type="file" id="fileInput" accept=".exe,.dll,.sys,.com,.scr,.bin,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.tar,.gz,.iso,.js,.ps1,.vbs,.bat,.py,.sh,.eml,.msg,.png,.jpg,.jpeg,.apk,.bin,.img,.rom,.dmp,.raw">
+                <div id="uploadProgress" style="margin-top:12px; display:none;">
+                    <div style="background:#e6e6e6; border-radius:6px; overflow:hidden; height:12px;">
+                        <div id="uploadProgressBar" style="width:0%; height:100%; background:#4f46e5;"></div>
+                    </div>
+                    <div style="font-size:12px; color:#666; margin-top:6px;">Uploading: <span id="uploadPercent">0%</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="loadingContainer" class="hidden">
+            <div class="upload-box" style="text-align: center;">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 20px; color: #666;">Analyzing file...</p>
+                    <p style="font-size: 12px; color: #999; margin-top: 10px;">This may take a minute. Please wait...</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="resultsContainer" class="results-container"></div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const loadingContainer = document.getElementById('loadingContainer');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                uploadFile(files[0]);
+            }
+        });
+
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                uploadFile(e.target.files[0]);
+            }
+        });
+
+        function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            resultsContainer.innerHTML = '';
+            resultsContainer.style.display = 'none';
+            loadingContainer.classList.remove('hidden');
+            document.getElementById('uploadProgress').style.display = 'block';
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/upload', true);
+
+            xhr.upload.onprogress = function(e) {
+                if (e.lengthComputable) {
+                    const pct = Math.round((e.loaded / e.total) * 100);
+                    document.getElementById('uploadProgressBar').style.width = pct + '%';
+                    document.getElementById('uploadPercent').innerText = pct + '%';
+                }
+            };
+
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    document.getElementById('uploadProgress').style.display = 'none';
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        try {
+                            const data = JSON.parse(xhr.responseText);
+                            if (data.success) {
+                                waitForAnalysis(data.analysis_id);
+                            } else {
+                                showError(data.error || 'Upload failed');
+                            }
+                        } catch (err) {
+                            showError('Invalid server response');
+                        }
+                    } else {
+                        try {
+                            const errorResp = JSON.parse(xhr.responseText || '{}');
+                            showError(errorResp.error || `HTTP ${xhr.status}`);
+                        } catch (err) {
+                            showError('Upload failed: ' + xhr.status);
+                        }
+                    }
+                }
+            };
+
+            xhr.onerror = function() {
+                document.getElementById('uploadProgress').style.display = 'none';
+                showError('Network error during upload');
+            };
+
+            xhr.send(formData);
+        }
+
+        function waitForAnalysis(analysisId) {
+            const checkInterval = setInterval(() => {
+                fetch(`/api/results/${analysisId}`)
+                    .then(response => response.json())
+                    .then(payload => {
+                        // API returns: { success, data, threat_report, risk_level }
+                        const result = payload.data || payload;
+                        if (!result) {
+                            return;
+                        }
+
+                        if (result.analysis_status === 'success' || result.analysis_status === 'partial') {
+                            clearInterval(checkInterval);
+                            // Merge top‑level threat_report and risk_level if present
+                            if (!result.threat_report && payload.threat_report) {
+                                result.threat_report = payload.threat_report;
+                            }
+                            if (!result.risk_level && payload.risk_level) {
+                                result.risk_level = payload.risk_level;
+                            }
+                            displayResults(result);
+                        }
+                    })
+                    .catch(err => console.warn('Status check failed:', err));
+            }, 1000);
+        }
+
+        function displayResults(result) {
+            loadingContainer.classList.add('hidden');
+            resultsContainer.style.display = 'block';
+
+            let html = `<div class="result-item">`;
+            
+            html += `<div class="risk-score">
+                <div class="risk-badge risk-${result.risk_level}">${result.risk_score}/100</div>
+                <div class="risk-details">
+                    <div class="filename">${result.filename}</div>
+                    <div class="file-hash">SHA256: ${result.file_hash}</div>
+                </div>
+            </div>`;
+
+            const report = result.threat_report || {};
+            if (report) {
+                html += `<div class="threat-summary">${report.summary}</div>`;
+                
+                if (report.die_findings) {
+                    html += `<div class="analysis-section">
+                        <div class="section-title">🔍 DIE Detection</div>
+                        <div class="section-content">${report.die_findings}</div>
+                    </div>`;
+                }
+                
+                if (report.capa_findings) {
+                    html += `<div class="analysis-section">
+                        <div class="section-title">🎯 CAPA Analysis</div>
+                        <div class="section-content">${report.capa_findings}</div>
+                    </div>`;
+                }
+                
+                if (report.recommendations && report.recommendations.length > 0) {
+                    html += `<div class="analysis-section recommendations">
+                        <div class="section-title">📋 Recommendations</div>
+                        <ul>`;
+                    report.recommendations.forEach(rec => {
+                        html += `<li>${rec}</li>`;
+                    });
+                    html += `</ul></div>`;
+                }
+            }
+
+            // Quick navigation actions
+            const id = result.id;
+            if (id) {
+                html += `<div class="result-actions">
+                    <a href="/report?id=${id}" class="primary">📊 Open detailed report</a>
+                    <a href="/results">📂 View all results</a>
+                    <a href="/dashboard">📈 Open dashboard</a>
+                </div>`;
+            }
+
+            html += `</div>`;
+            resultsContainer.innerHTML = html;
+        }
+
+        function showError(message) {
+            loadingContainer.classList.add('hidden');
+            resultsContainer.style.display = 'block';
+            resultsContainer.innerHTML = `<div class="error-message">${message}</div>`;
+        }
+    </script>
+</body>
+</html>

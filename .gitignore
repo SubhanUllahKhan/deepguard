@@ -1,0 +1,20 @@
+# Virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Logs
+logs/
+
+# Node modules
+node_modules/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Quarantine folder (contains isolated malware)
+backend/quarantine/
+quarantine_metadata.json

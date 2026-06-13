@@ -1,0 +1,40 @@
+Flask==2.3.2
+Flask-SQLAlchemy==3.0.5
+SQLAlchemy==2.0.19
+
+pefile==2023.2.7
+
+# Analysis Tools
+yara-python==4.3.1
+lief==0.14.1
+
+# Reporting
+reportlab==4.0.4
+openpyxl==3.1.2
+
+# Database
+pymongo==4.5.0
+
+# Utilities
+Werkzeug==2.3.6
+python-dotenv==1.0.0
+requests==2.32.5
+
+# CAPA (Behavior Detection)
+flare-capa==7.0.0
+
+# Specialized Analysis
+oletools==0.60.1
+olefile==0.46
+pdfminer.six==20221105
+
+# Performance Monitoring (Optional)
+# psutil==5.9.5
+
+# Note: pyminizip requires MSVC compiler on Windows; we use pure-Python fallback via zipfile
+
+# New Dependencies for DeepGuard React App
+flask-cors==4.0.0
+pyjwt==2.8.0
+python-magic-bin==0.4.14 ; platform_system=="Windows"
+python-magic==0.4.27 ; platform_system!="Windows"
